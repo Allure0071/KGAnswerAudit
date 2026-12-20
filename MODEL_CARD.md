@@ -1,0 +1,9 @@
+# Completeness risk model
+
+**Intended use.** Rank the likelihood of an incomplete nonempty list after exhaustive execution of a validated, positive 2-hop or 3-hop movie query. A high score triggers a warning. It cannot prove that an individual fact is absent.
+
+**Training.** Logistic regression with L2 regularization, four grouped folds, equal aggregate weight per question, then one-dimensional sigmoid calibration. Training covers the original graph and five masks each at 5% and 10%. Development uses new seeds, with alternating question indices for calibration and threshold selection. The operating threshold is the development 80th percentile, about 0.585. Ranking at fixed coverage is a separate offline calculation.
+
+**Inputs.** Log answer count, depth, log minimum and median visited degree, empty-branch rate, log median path multiplicity, maximum shared dependency, proportion of answers with a mandatory fact, maximum upstream dependency and relation-family indicators. See [weights](configs/models.json).
+
+**Limits.** The graph cannot expose facts that have disappeared completely. The model can over-warn for long lists and miss plausible short lists. The 20% intervention is outside training. Synthetic mode disables inference. Unknown templates elicit a clarification. These estimates do not represent factual correctness or free-form comprehension.

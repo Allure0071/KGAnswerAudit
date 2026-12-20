@@ -1,0 +1,13 @@
+local/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.mp4
+*.docx
+*.pdf
+*.zip
+.env
+.pytest_cache/
