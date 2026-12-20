@@ -15,6 +15,7 @@ python -m kgaudit.collect train dev
 python -m kgaudit.study train
 python -m kgaudit.collect test
 python -m kgaudit.study evaluate
+python -m kgaudit.verify_policy
 python -m kgaudit.audit
 ```
 
@@ -22,3 +23,5 @@ Training, development and test use seed ranges 100–104, 200–204 and 300–30
 
 The initial freeze manifest predates a reporting correction in study.py. Its original hash is retained. See CHANGELOG.md for the scope. Use the corrected evaluator for reproduction.
 The byte hashes in initial-freeze.json cover the original pre-format source files. The release run uses the formatted sources and the corrected evaluator in freeze.json.
+
+The local scores.json columns are question index, deletion percentage, seed and score. The archived freeze.json predates the 1.0.1 reporting fix. policy_check.json records independent counts obtained directly from the five 10% graphs.

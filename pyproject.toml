@@ -1,6 +1,6 @@
 [project]
 name = "kgansweraudit"
-version = "1.0.0"
+version = "1.0.1"
 requires-python = ">=3.9"
 description = "Audit partial answers in bounded multi-hop graph retrieval"
 dependencies = ["fastapi==0.115.12", "uvicorn==0.34.3", "pydantic>=2.7,<3"]

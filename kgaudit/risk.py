@@ -12,3 +12,14 @@ def score(x, m, calibrated=True):
     if calibrated:
         z = m["scale"] * z + m["offset"]
     return 1 / (1 + math.exp(-max(-50, min(50, z))))
+
+
+def snapshot_scores(ids, rates, seeds, values):
+    """Identify a snapshot by both intervention and seed."""
+    out = {}
+    for i, pct, seed, value in zip(ids, rates, seeds, values):
+        key = (i, pct, seed)
+        if key in out:
+            raise ValueError(f"Duplicate question and snapshot: {key}")
+        out[key] = value
+    return out

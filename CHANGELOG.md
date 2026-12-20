@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+The policy evaluation previously keyed scores by question and seed, allowing 20% deletion runs to overwrite 10% runs. The key now includes the deletion rate. At 30 reads the graded rule gives 6,649 ordinary answers and 1,407 warnings, with 142 unnecessary warnings. Binary displayed recall is 60.41%. R80, intervals, model weights and traversal results are unchanged. A separate traversal verifies all five policies.
+
 ## 1.0.0
 
 Initial research snapshot. The risk curve and the few-shot diagnostic originally pooled equal seed numbers across deletion rates. The evaluator now restricts both to 10% deletion. No weights, primary R80 values, bootstrap intervals or policy results changed. The archived training manifest preserves the pre-correction study.py digest. The regression check verifies that the curve and primary estimates agree.

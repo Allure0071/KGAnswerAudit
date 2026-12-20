@@ -10,7 +10,7 @@ from sklearn.model_selection import GroupKFold
 from threadpoolctl import threadpool_limits
 from .prepare import OUT, get, put
 from .engine import digest
-from .risk import score
+from .risk import score, snapshot_scores
 
 threadpool_limits(limits=1)
 families = sorted(set("/".join(r["plan"]) for r in get(OUT / "train.json")))
@@ -199,12 +199,12 @@ def evaluate():
             )
         report["conditions"][pct] = sub
     # Fixed deployed rule with a 30-read cap. Score only exhausted lists.
-    risks = {(i, k): s for i, k, s in zip(ids, seed, r)}
+    risks = snapshot_scores(ids, p, seed, r)
     rr = [v for v in records if v[1] == 10]
     gold = np.array([v[3] for v in rr])
     n, c, cut = np.array([v[7][1] for v in rr]).T
     hi = np.array(
-        [risks.get((v[0], v[2]), 1) > models["full"]["threshold"] for v in rr]
+        [v[4] > 0 and risks[tuple(v[:3])] > models["full"]["threshold"] for v in rr]
     )
     report["policies"] = {}
     for name, normal, warn in [
@@ -252,7 +252,7 @@ def evaluate():
     put("reproduction/results.json", report)
     put(
         OUT / "scores.json",
-        [[int(i), int(k), float(s)] for i, k, s in zip(ids, seed, r)],
+        [[int(i), int(pct), int(k), float(s)] for (i, pct, k), s in risks.items()],
     )
     print(
         "R80",

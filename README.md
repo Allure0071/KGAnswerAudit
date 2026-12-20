@@ -6,7 +6,7 @@
 
 [Model card](MODEL_CARD.md) · [Results](RESULTS.md) · [Reproduction](reproduction/README.md) · [Architecture](ARCHITECTURE.md) · [Docs](docs/README.md)
 
-![Python](https://img.shields.io/badge/Python-3.9%2B-3068ba) ![Version](https://img.shields.io/badge/Version-1.0.0-13795e) [![Checks](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml/badge.svg)](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml)
+![Python](https://img.shields.io/badge/Python-3.9%2B-3068ba) ![Version](https://img.shields.io/badge/Version-1.0.1-13795e) [![Checks](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml/badge.svg)](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml)
 
 </div>
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | Resume vs restart, 30 reads | 50.25% vs 47.74% exact match | Reusing the frontier avoids a repeated prefix |
 | Risk at 80% coverage | 27.34% vs 27.54% for basic features | The paired interval includes zero |
-| Show with a warning vs suppress | 69.13% vs 61.15% displayed recall | Same set of ordinary answers |
+| Show with a warning vs suppress | 69.13% vs 60.41% displayed recall | Same set of ordinary answers |
 
 These results use validated relation plans, 2,000 selected MetaQA questions and five 10% deletion snapshots. They do not measure unrestricted language understanding.
 
