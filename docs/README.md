@@ -1,7 +1,5 @@
 # Documentation
 
-- [Run the app](../README.md) and select an example. Increase the budget without changing snapshots.
-- [Inspect an answer](../ARCHITECTURE.md) by clicking a title. The right pane displays the first supporting path.
-- The comparison tab distinguishes recoverable omissions from facts outside the selected graph.
-- The study tab displays [archived metrics](../RESULTS.md). Changing the deletion dropdown updates the table. The risk curve remains fixed at 10%.
-- [Rebuild](../reproduction/README.md) the data and coefficients. The schema is documented in the [model card](../MODEL_CARD.md).
+[Quick start](../README.md) · [中文说明](../README_CN.md) · [Architecture](../ARCHITECTURE.md) · [Models](../MODEL_CARD.md) · [Results](../RESULTS.md) · [Full replication](../reproduction/v2/README.md) · [V1](https://github.com/Allure0071/KGAnswerAudit/tree/v1.0.1)
+
+The browser defaults to the teaching graph. Compare a title on two snapshots, inspect the supporting paths and then try a three-hop language question. The experimental charts are static references.

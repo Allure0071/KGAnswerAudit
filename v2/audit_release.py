@@ -1,0 +1,62 @@
+"""Validate published aggregates without private inputs or model runtimes."""
+
+import json
+from math import isclose
+from pathlib import Path
+
+ROOT = Path("reproduction/v2")
+
+
+def read(name):
+    return json.loads((ROOT / (name + ".json")).read_text(encoding="utf8"))
+
+
+def audit():
+    study = read("study")
+    split = read("split")
+    assert all(
+        split[k + h]["kept"] == n
+        for k, n in [("test", 1000), ("train", 2000), ("dev", 600)]
+        for h in "23"
+    )
+    main = study["10"]
+    for cap in (10, 30, 100, 300):
+        names = ["ga", "random", "astar", "bfs", "uct"]
+        metrics = [main[k + str(cap)] for k in names] + [
+            read("checks")["mcts"][str(cap)]
+        ]
+        assert all(isclose(v[2], metrics[0][2]) and v[2] <= cap for v in metrics)
+        assert all(0 <= v[0] <= v[1] <= main["full"][1] for v in metrics)
+    assert isclose(main["adaptive"][0] - main["ga30"][0], study["paired"][0][0])
+    expected = round(sum(study["graded"][:2]) * 10000)
+    for key in ("basic", "logistic", "risk"):
+        assert study["risk"]["nonempty"][key]["n"] == expected
+    dev = read("dev_q35")
+    best = read("selection")
+    assert best["dev"] == dev["ids"]
+    assert dev[best["config"]]["invalid"] == 0
+    combined = read("combined")
+    assert read("overlap")["topics"] == 15400
+    ref = read("new_q35")
+    for m in ["q35", "gemma", "q3"]:
+        new = read("new_" + m)
+        pilot = read("dev_" + m)
+        assert new["n"] == 1000 and pilot["n"] == 60
+        assert new["ids"] == ref["ids"] and pilot["ids"] == dev["ids"]
+        assert pilot["engine"]["digest"] == new["engine"]["digest"]
+        assert new["engine"]["size_vram"] > 0
+        assert new["schema"] == ref["schema"] and new["config"] == best["config"]
+        for j, t in enumerate(new["selected"]["mean"]):
+            assert isclose(t, sum(v[j] for v in new["hop"]) / 2)
+        assert isclose(combined[m]["clean"][1], new["selected"]["mean"][2])
+        secondary = read("secondary_" + m)
+        assert secondary["old"]["n"] == 60 and secondary["zh"]["n"] == 100
+    assert read("brink")["incomplete_union"]["n"] == 198
+    assert all(
+        row[2] <= int(b) for b, d in read("integration").items() for row in d["means"]
+    )
+    print("V2 aggregates agree across splits, budgets, controls and paired snapshots.")
+
+
+if __name__ == "__main__":
+    audit()

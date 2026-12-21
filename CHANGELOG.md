@@ -1,3 +1,9 @@
+# V2.0.0
+
+Added multilingual planning, constrained local reranking, a held-out comparison of three models, budgeted tree search, graded display, a BRINK diagnostic and an interactive explorer. [V1.0.1](https://github.com/Allure0071/KGAnswerAudit/tree/v1.0.1) preserves the previous code and reports.
+
+<!-- V1 -->
+
 # Changelog
 
 ## 1.0.1

@@ -1,3 +1,15 @@
+# V2 | Execution path
+
+1. The FastAPI entry point in [app.py](v2/app.py) serves assets/v2.html and exposes GET /info and POST /ask.
+2. [language.py](v2/language.py) links a name and masks it. The exact lookup or [semantic.py](v2/semantic.py) produces path candidates.
+3. [rerank.py](v2/rerank.py) filters candidates and sends only the masked question and options to loopback. The web server serializes GPU calls.
+4. [search.py](v2/search.py) budgets each inspected entry. [hybrid.py](v2/hybrid.py) adds progressive widening and a decaying learned prior. A separate comparison replays the final plan. Changing the interactive budget reruns a query.
+5. The UI renders raw evidence as text. Training and evaluation read labels offline. [The study guide](reproduction/v2/README.md) maps reports to experiments.
+
+## Archived V1 architecture
+
+<!-- V1 -->
+
 # Architecture
 
 1. `prepare` maps bracketed training questions to unique relation templates and samples disjoint start entities. Reference mismatch screening is offline.

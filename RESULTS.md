@@ -1,3 +1,22 @@
+# V2 | Paired benchmarks
+
+The 1,000 additional NTM questions have unique starting entities excluded from both earlier cohorts. Each planner receives the same ordered shortlist. At most three paths share 30 edge reads. The first nonempty result takes priority.
+
+| Reranker | Top-1 | Exact match | Reads |
+|---|---:|---:|---:|
+| No reranking | 90.40% | 72.30% | 13.58 |
+| Qwen3.5-9B | 82.40% | 65.80% | 13.21 |
+| Gemma 4 12B | 90.80% | 72.90% | 13.44 |
+| Qwen3-8B | 63.40% | 56.40% | 12.91 |
+
+See [configuration selection](reproduction/v2/selection.json), [graph damage](reproduction/v2/combined.json), [MCTS ablation](reproduction/v2/integration.json) and [all metric definitions](reproduction/v2/README.md).
+
+The original V2 study uses 2,000 topics and five fixed 10% masks. Adaptive search saved 9.68% of reads relative to the fixed cap of 30 with a 0.42 percentage point EM loss. It missed the 15% cost target. On BRINK-family the supplied rule and query direction restored every hard target in the damaged graph but only 45/198 whole answer sets were correct.
+
+## Archived V1 results
+
+<!-- V1 -->
+
 # Results
 
 The benchmark uses 2,000 distinct starting entities, with equal counts of two- and three-hop queries. At 10% random deletion, 8,904 of 10,000 question-snapshot pairs retained at least one answer after traversal. Of those, 40.11% were proper subsets. All 10,000 pairs count in the budget and policy tables.

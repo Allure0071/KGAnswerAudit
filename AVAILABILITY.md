@@ -1,3 +1,11 @@
+# V2 | Local artifacts
+
+V2 publishes code, aggregate measurements, learned tabular policy parameters and digests. Raw graphs, questions, individual outputs, encoder weights, projection binaries and Ollama blobs remain local. Use the [data and model links](reproduction/v2/README.md) under the original terms.
+
+## Archived V1 availability
+
+<!-- V1 -->
+
 # Availability
 
 Included: original implementation, synthetic teaching example, exported logistic weights, split exclusion digests, evaluation summaries and checks. The exclusion file contains digests of movie-graph topics previously encountered in development. It is used only for split construction.

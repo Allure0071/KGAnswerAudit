@@ -1,3 +1,9 @@
+# Study index
+
+Use [V2 replication](v2/README.md) for the current study. The procedures below regenerate V1 in a separate checkout.
+
+<!-- V1 -->
+
 # Reproduce the study
 
 Use Python 3.9 as in the original run. From the checkout root install `python -m pip install -r requirements.txt`. Obtain the [MetaQA text release](https://github.com/yuyuz/MetaQA) with `kb.txt` and `2-hop` and `3-hop` folders. Each needs qa_train.txt, qa_train_qtype.txt, qa_dev.txt and qa_test.txt under the hop folder or its vanilla subfolder. Compare source hashes with [split.json](split.json).

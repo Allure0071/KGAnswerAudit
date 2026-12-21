@@ -1,0 +1,17 @@
+{
+  "gemma4:12b": {
+    "samples": 74,
+    "shared": 1378410496,
+    "dedicated": 9170534400
+  },
+  "qwen3.5:9b": {
+    "samples": 3,
+    "shared": 692060160,
+    "dedicated": 6696620032
+  },
+  "qwen3:8b-q4_K_M": {
+    "samples": 17,
+    "shared": 469762048,
+    "dedicated": 5513379840
+  }
+}

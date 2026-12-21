@@ -1,3 +1,13 @@
+# V2 | Model scope
+
+The browser uses multilingual-e5-small with a learned 128-dimensional projection and class prototypes. A local Qwen3.5-9B reranker selects one allowed letter. Gemma 4 12B and Qwen3-8B are interchangeable controls. All foundation models are frozen. Generation failures retain the original order. An unsupported-term list and a small entity linker cover a finite scope. The challenge set is programmatic.
+
+The deployed structural tree estimates the risk of a partial list from search state and support features. Training uses known paths. Scores are advisory under plan errors and distribution shift. The joint semantic calibrator is an offline diagnostic. See [training and inference](reproduction/v2/README.md).
+
+## Archived V1 model
+
+<!-- V1 -->
+
 # Completeness risk model
 
 **Intended use.** Rank the likelihood of an incomplete nonempty list after exhaustive execution of a validated, positive 2-hop or 3-hop movie query. A high score triggers a warning. It cannot prove that an individual fact is absent.

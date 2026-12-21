@@ -1,3 +1,11 @@
+# V2 follow-up
+
+Collect independently written bilingual questions, calibrate uncertainty after reranking, and validate against missing entity catalogs. Separate these future evaluations from the current topic split.
+
+## V1 planning archive
+
+<!-- V1 -->
+
 # Open questions
 
 - Measure interpretation on independently collected user questions.
