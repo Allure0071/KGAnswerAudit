@@ -1,6 +1,6 @@
 # V2 | Model scope
 
-The browser uses multilingual-e5-small with a learned 128-dimensional projection and class prototypes. A local Qwen3.5-9B reranker selects one allowed letter. Gemma 4 12B and Qwen3-8B are interchangeable controls. All foundation models are frozen. Generation failures retain the original order. An unsupported-term list and a small entity linker cover a finite scope. The challenge set is programmatic.
+The browser uses multilingual-e5-small with a learned 128-dimensional projection and class prototypes. A ridge model estimates whether a Gemma 4 12B review will improve the final answer. The default policy can skip review or veto a conflicting attribute. The selector is trained on the previously inspected extension. Its score is a predicted difference in exact match, not a probability. Full Gemma and Qwen3.5-9B are selectable, alongside historical Qwen3-8B. All foundation models are frozen. Generation failures retain the original order. An unsupported-term list and a small entity linker cover a finite scope. The challenge set is programmatic.
 
 The deployed structural tree estimates the risk of a partial list from search state and support features. Training uses known paths. Scores are advisory under plan errors and distribution shift. The joint semantic calibrator is an offline diagnostic. See [training and inference](reproduction/v2/README.md).
 

@@ -4,7 +4,7 @@
 @media(max-width:800px){main,header>div{padding:14px}header>div{gap:10px;height:auto}header span{display:none}.grid,.columns{grid-template-columns:1fr}.pad{padding:15px}.row{gap:8px}.right{margin-left:0}input{font-size:15px;padding:5px}.go{padding:8px}.path{gap:3px;font-size:12px}.arrow{font-size:14px}.metric{grid-template-columns:80px 1fr 85px;gap:10px}#list{max-height:180px}}
 </style>
 <header><div><strong>映迹</strong><nav><button class="active">电影问答</button> <button>实验结果</button></nav><span id="env"></span></div></header>
-<main><section id="qa"><div class="row"><h1>沿着证据找电影</h1><label class="right" id="modelbox">重排<select id="model"><option value="q35">Qwen3.5-9B</option><option value="gemma">Gemma 4 12B</option><option value="q3">Qwen3-8B</option><option value="schema">E5 + 类型过滤</option><option value="e5">仅 E5</option></select></label><label>图谱<select id="drop"><option value="0">原始图</option><option value="10">缺边 10%</option><option value="20">缺边 20%</option></select></label><label>读边预算<select id="cap"><option>10</option><option>30</option><option>100</option><option>300</option><option value="auto">自适应 ≤ 30</option></select></label></div>
+<main><section id="qa"><div class="row"><h1>沿着证据找电影</h1><label class="right" id="modelbox">重排<select id="model"><option value="joint">E5 × Gemma 4 12B · 按需</option><option value="gemma">Gemma 4 12B · 全量</option><option value="q35">Qwen3.5-9B</option><option value="q3">Qwen3-8B</option><option value="schema">E5 + 类型过滤</option><option value="e5">仅 E5</option></select></label><label>图谱<select id="drop"><option value="0">原始图</option><option value="10">缺边 10%</option><option value="20">缺边 20%</option></select></label><label>读边预算<select id="cap"><option>10</option><option>30</option><option>100</option><option>300</option><option value="auto">自适应 ≤ 30</option></select></label></div>
 <form><input id="q" aria-label="输入问题" maxlength="300" required><button class="go">查询　→</button></form><div id="examples"></div>
 <div id="msg" hidden role="alert"></div><div id="out" hidden><div id="status" class="row status"></div>
 <div class="grid"><div class="box"><div class="row pad line"><h2>候选答案</h2><span class="right"><b id="count"></b> 项</span></div><div id="list"></div></div>
@@ -13,7 +13,7 @@
 <p class="sub foot">风险为结构模型对名单不完整的估计，仅供参考。固定 30 次预算可回退候选链，轨迹仅列最终链。算法对照按最终链另行运行，耗时显示仅计主查询。模拟缺边采用固定种子 610。</p></div></section>
 <section id="results" hidden><h1>预算如何影响答全率？</h1><p class="sub">MetaQA · 已知关系链 · 2,000 道题 × 5 个固定快照 · 随机缺边 10%</p>
 <div id="stats" class="columns"></div><div class="box pad"><div class="row"><h2>完整命中率</h2><label class="right">预算<select id="budget"><option>10</option><option>30</option><option>100</option><option>300</option></select></label></div><div id="bars"></div></div>
-<div id="panel" class="foot box pad" hidden><h2>新增 1,000 题 · 回译问法</h2><p class="sub">原图，预算 30 次。分别列出关系链首选准确率和答案完整命中率。</p></div><p class="foot">预算耗尽时，有些分支尚未访问。穷尽后仍缺失的答案无法靠追加读边找回。</p><p class="sub">以上为离线评测结果，与当前查询及教学图分开统计。完整命中要求预测集合与参考集合相同。</p></section></main>
+<div id="confirm" class="foot box pad" hidden><h2>按需复核 · 独立起点 1,000 题</h2><p class="sub">原图，最多读 30 条边。各行依次为完整命中率、触发大模型的题数、相对 E5 纠正与改错的题数。</p></div><div id="panel" class="foot box pad" hidden><h2>历史对照 · 另 1,000 题</h2><p class="sub">原图，预算 30 次。分别列出关系链首选准确率和答案完整命中率。</p></div><p class="foot">预算耗尽时，有些分支尚未访问。穷尽后仍缺失的答案无法靠追加读边找回。</p><p class="sub">以上为离线评测结果，与当前查询及教学图分开统计。完整命中要求预测集合与参考集合相同。</p></section></main>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],pct=v=>(100*v).toFixed(2)+'%'
 function el(tag,t,cls){let e=document.createElement(tag);e.textContent=t;if(cls)e.className=cls;return e}
@@ -42,7 +42,13 @@ $('#count').textContent=v.answers.length;$('#list').replaceChildren(...v.answers
 }catch(e){if(id===serial)$('#msg').textContent=e.message}}
 $('form').onsubmit=e=>{e.preventDefault();ask()};$('#model').onchange=$('#cap').onchange=$('#drop').onchange=ask
 fetch('/info').then(r=>r.json()).then(x=>{info=x;$('#modelbox').hidden=!x.gpu;$('#env').textContent=(x.real?'MetaQA':'教学图')+(x.gpu?'  /  CUDA · E5':'  /  轻量模式')
-x.samples.forEach((q,i)=>{let b=el('button',['同导演作品','英文问法','三跳查语言','超出范围'][i]);b.onclick=()=>{$('#q').value=q;ask()};$('#examples').append(b)})
+x.samples.forEach((q,i)=>{let b=el('button',['同导演作品','英文问法','三跳查语言','超出范围','英文复核'][i]);b.onclick=()=>{$('#q').value=q;ask()};$('#examples').append(b)})
+if(x.confirm?.joint){
+ const box=$('#confirm'); box.hidden=false
+ for(const [k,label] of Object.entries({joint:'按需协同',gemma:'全量 Gemma 4',schema:'E5 + 类型过滤',q35:'全量 Qwen3.5'})){
+ const d=x.confirm[k]
+ box.append(el('p',label+'　'+pct(d.clean[1])+'　 /　'+d.calls+' 题　 /　纠正 '+d.gain+' · 改错 '+d.loss))
+ }}
 if(x.panel.q35){$('#panel').hidden=false;Object.entries({schema:x.baseline,...x.panel}).forEach(([m,v])=>$('#panel').append(el('p',({schema:'E5 + 类型过滤',q35:'Qwen3.5-9B',gemma:'Gemma 4 12B',q3:'Qwen3-8B'})[m]+'　'+pct(v[0])+'　 /　'+pct(v[2]))))}
 let s=x.study['10'];[s.bfs10,s.ga10,s.full].forEach((v,i)=>{let d=el('div','','box pad');d.append(el('h3',['BFS · 10 次','遗传权重 · 10 次','穷尽搜索'][i]),el('div',pct(v[0]),'num'),el('small','平均读边 '+v[2].toFixed(2)+' 次'));$('#stats').append(d)});chart();$('#q').value=x.samples[0];ask()})
 </script></html>

@@ -1,3 +1,7 @@
+# V2.1.0
+
+Added a Gemma 4 12B review policy, attribute checks, full Qwen3.5 control and a separate topic holdout. The previous multi-model comparison is preserved at [41ac48b](https://github.com/Allure0071/KGAnswerAudit/commit/41ac48bf22f8c7c97c3de98b5075c1eb77eb29b8).
+
 # V2.0.0
 
 Added multilingual planning, constrained local reranking, a held-out comparison of three models, budgeted tree search, graded display, a BRINK diagnostic and an interactive explorer. [V1.0.1](https://github.com/Allure0071/KGAnswerAudit/tree/v1.0.1) preserves the previous code and reports.

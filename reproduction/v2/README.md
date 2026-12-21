@@ -45,13 +45,13 @@ ollama serve
 In a second PowerShell window with the same Python environment, set E5_PATH and OLLAMA_HOST again. Use Ollama 0.40.16 or a compatible release. Models are loaded individually. For the main model alone only the first pull is needed. For the full study obtain all three. Match the digests in the dev reports because model tags may change.
 
 ```powershell
-ollama pull qwen3.5:9b
 ollama pull gemma4:12b
+ollama pull qwen3.5:9b
 ollama pull qwen3:8b-q4_K_M
 python -m uvicorn v2.app:app --host 127.0.0.1 --port 8778
 ```
 
-The app sends a masked question and candidates to the loopback endpoint. The selected configuration uses two demonstrations and checks a single letter after decoding against up to five candidates with compatible first relations. With no compatible paths it retains the top raw candidates. The information panel shows the E5 score margin before reranking. A failed local call triggers an explicit E5 fallback. The exact-template route and structurally unique candidates can bypass generation. E5 and the short-list experiments use known English graph names. A model cannot return arbitrary factual answers.
+The app sends a masked question and candidates to the loopback endpoint. The default uses two demonstrations and enumerated letter choices for Gemma 4 12B. Qwen3.5 and the historical Qwen3 control validate the letter after decoding. Each method considers at most five candidates with compatible first relations. With no compatible paths it retains the top raw candidates. The information panel shows the E5 score margin before reranking. A failed local call triggers an explicit E5 fallback. The exact-template route and structurally unique candidates can bypass generation. E5 and the short-list experiments use known English graph names. A model cannot return arbitrary factual answers.
 
 ## Rebuild all language comparisons
 
@@ -75,15 +75,27 @@ python -m v2.robustness
 python -m v2.paired
 python -m v2.bilingual prepare
 python -m v2.bilingual schema
-python -m v2.bilingual q3
-python -m v2.audit_release5
+python -m v2.bilingual q35
 python -m v2.bilingual gemma
 python -m v2.bilingual q3
+python -c "from v2.holdout import make; make(True)"
+python -m v2.calibrate
+python -m v2.freeze
+python -m v2.confirm
 python -m v2.audit_release
 python -m unittest discover -s tests -v
 ```
 
 The first four commands reproduce the original Qwen3 design, including its full 36-way prompt. The additional cohort excludes every earlier topic. Two post-validation options were added during development after observing sensitivity to constrained string decoding. The prompt stays fixed, and a single allowed letter is checked after generation. The Qwen3.5 development run selects a common non-thinking configuration by exact match, then first-choice accuracy and smaller candidate count. Configuration and exact topic-order digests are recorded in the released reports. Thinking trials have a 160-token generation cap. Inspect invalid counts before attributing any decisions to the model. An invalid choice retains the first candidate. The web app can also request clarification when falling back with a very small margin. The panel estimates forced choices and bypasses the web template shortcut.
+
+## Selective review in V2.1
+
+Use a clean local directory for a new run. Cache entries depend on the prompt, engine, configuration and candidate order. Keep the historical extension for fitting. A second holdout (seed 122123) excludes all 15,400 preceding starting entities, including the first extension. Each hop count contributes 500 answer-verified topics. Templates, facts and intermediate entities may overlap.
+
+1. **calibration.json** compares enum decoding and letter validation for Gemma on 120 development questions per hop (seed 820). Select higher exact match, then top-1 accuracy, then fewer invalid outputs. Rerun the historical extension with the winning format if needed. Qwen3.5 keeps its original validated-letter mode. This compares deployment recipes.
+2. **router.json** fits a ridge model to the paired change in exact match for guarded Gemma versus type-filtered E5. The 18 inputs include an intercept, ambiguity, path diversity and explicit target agreement. The unpenalized intercept and squared-error penalty of 5 are fixed. The development grid covers 10–50% of eligible cases. Ties in net wins favor fewer calls. No new holdout scores enter this step.
+3. **confirm.json** replays stored full-model choices, with original-graph plans held fixed across five 10% deletion masks. Each clean/drop vector contains top-1, exact match, set F1, reads and false-positive incidence. Calls count triggered questions before deduplication. Unique counts refer to distinct question/shortlist pairs. Compare GPU timings only within the same run. The uniform expectation allocates the same question count at random among eligible cases with the target guard. The guard vetoes changes away from a single explicit target already matched by E5.
+4. Confidence intervals resample masked-text clusters 2,000 times. The graph masks are averaged within topics. Seen/unseen refer only to the historical extension. Offline evaluation uses supplied starting entities. The app links raw input, shortcuts exact templates and may ask for clarification. No user study is implied.
 
 ## Reading the data
 

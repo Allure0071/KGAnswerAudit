@@ -15,6 +15,7 @@ from kgaudit.engine import LABEL, Search, graph, relations
 from kgaudit.prepare import OUT, get, lines, root
 
 from .hybrid import traverse
+from .router import promote, route
 from .language import Linker, unsupported
 from .rerank import candidates, decide
 from .search import Cursor, adaptive, portfolio, predict, state
@@ -72,9 +73,56 @@ lock = threading.Lock()
 if gpu:
     from .semantic import Encoder, corpus, normalize, np, soft
 
+    samples.append(f"Which languages are spoken in other films with the same director as {alt}?")
     encoder = Encoder()
     net = np.load(OUT / "semantic.npz")
     plans = corpus()[0]
+
+
+@lru_cache(1)
+def routing_policy():
+    return get("reproduction/v2/router.json")
+
+
+def rerank(k, a, g, ordered, model, margin):
+    mode = "E5"
+    router = routing_policy()
+    cfg = router["config"] if model in ("joint", "gemma") else "plain"
+    types = {
+        relations(plan)[0] for plan in ordered if (a, relations(plan)[0]) in g
+    }
+    opts = candidates(ordered, types, cfg)
+    if model == "schema":
+        ordered = opts
+        mode += " · 类型过滤"
+    elif len(opts) == 1:
+        ordered = opts
+        mode += " · 唯一可行链"
+    elif model == "joint" and not route(k, opts, margin, router):
+        ordered = opts
+        mode += " · 保留首选，跳过 Gemma"
+    else:
+        engine = "gemma" if model == "joint" else model
+        try:
+            with lock:
+                idx, _, _, _, failed = decide(k, opts, engine, cfg)
+            if failed:
+                raise ValueError("invalid selection")
+            mode += (
+                " + "
+                + {
+                    "q35": "Qwen3.5-9B",
+                    "gemma": "Gemma 4 12B",
+                    "q3": "Qwen3-8B",
+                }[engine]
+            )
+            ordered = promote(opts, idx, k if model == "joint" else None)
+            if model == "joint":
+                mode += " · 目标冲突，保留首选" if ordered[0] != opts[idx] else " · 协同复核"
+        except (OSError, ValueError, KeyError):
+            ordered = opts
+            mode += " · 重排失败，保留候选顺序"
+    return ordered, mode
 
 
 def resolve(k, a, g, model):
@@ -91,35 +139,7 @@ def resolve(k, a, g, model):
         ordered = [plans[i] for i in ids]
         mode = "E5"
         if model != "e5":
-            cfg = get("reproduction/v2/selection.json")["config"]
-            types = {
-                relations(plan)[0] for plan in ordered if (a, relations(plan)[0]) in g
-            }
-            opts = candidates(ordered, types, cfg)
-            if model == "schema":
-                ordered = opts
-                mode += " · 类型过滤"
-            elif len(opts) > 1:
-                try:
-                    with lock:
-                        idx, _, _, _, failed = decide(k, opts, model, cfg)
-                    if failed:
-                        raise ValueError("invalid selection")
-                    mode += (
-                        " + "
-                        + {
-                            "q35": "Qwen3.5-9B",
-                            "gemma": "Gemma 4 12B",
-                            "q3": "Qwen3-8B",
-                        }[model]
-                    )
-                    ordered = [opts[idx]] + opts[:idx] + opts[idx + 1 :]
-                except (OSError, ValueError, KeyError):
-                    ordered = opts
-                    mode += " · 重排失败，保留候选顺序"
-            else:
-                ordered = opts
-                mode += " · 唯一可行链"
+            ordered, mode = rerank(k, a, g, ordered, model, margin)
         if (
             margin < 0.08
             and ("失败" in mode or model in ("schema", "e5"))
@@ -141,7 +161,7 @@ class Query(BaseModel):
     drop: int = Field(0, ge=0, le=30)
     cap: int = Field(10, ge=1, le=300)
     auto: bool = False
-    model: Literal["q35", "gemma", "q3", "e5", "schema"] = "q35"
+    model: Literal["joint", "q35", "gemma", "q3", "e5", "schema"] = "joint"
 
 
 @app.get("/")
@@ -155,6 +175,8 @@ def info():
         real=real,
         gpu=gpu,
         samples=samples,
+        confirm=get("reproduction/v2/confirm.json")["results"]
+        if Path("reproduction/v2/confirm.json").exists() else {},
         baseline=get("reproduction/v2/new_q35.json")["schema"]["mean"]
         if Path("reproduction/v2/new_q35.json").exists()
         else None,

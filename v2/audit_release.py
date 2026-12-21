@@ -55,6 +55,48 @@ def audit():
     assert all(
         row[2] <= int(b) for b, d in read("integration").items() for row in d["means"]
     )
+    cfg = read("calibration")
+    policy = read("router")
+    confirm = read("confirm")
+    assert policy["config"] == cfg["config"]
+    assert len(policy["weights"]) == 18
+    assert policy["train"] == ref["ids"]
+    assert cfg["config"] == max(
+        ("plain", "main"),
+        key=lambda k: (
+            cfg["dev"][k]["mean"][2],
+            cfg["dev"][k]["mean"][0],
+            -cfg["dev"][k]["invalid"],
+        ),
+    )
+    assert policy["cut"] == max(
+        policy["grid"], key=lambda row: (row["gain"], -row["calls"])
+    )["cut"]
+    assert confirm["n"] == 1000 and confirm["previous"] == 15400
+    assert confirm["ids"] != ref["ids"]
+    from kgaudit.engine import digest
+
+    assert confirm["policy"] == digest(json.dumps(policy, sort_keys=True))
+    scored = confirm["results"]
+    assert scored["joint"]["calls"] == scored["learned"]["calls"]
+    assert scored["guard"]["calls"] == scored["gemma"]["calls"]
+    for name, runs in confirm["engines"].items():
+        assert runs["engine"]["digest"] == read("new_" + name)["engine"]["digest"]
+        assert runs["engine"]["size_vram"] > 0
+        assert runs["measured"]["calls"] == scored[name]["unique"]
+        assert isclose(runs["measured"]["mean"][2], scored[name]["clean"][1])
+    for key, record in scored.items():
+        assert record["unique"] <= record["calls"] <= scored["gemma"]["calls"]
+        for condition in ["clean", "drop"]:
+            top, em, f1, cost, false = record[condition]
+            assert 0 <= em <= f1 <= 1 and 0 <= cost <= 30
+            assert 0 <= top <= 1 and 0 <= false <= 1
+        em = record["clean"][1]
+        assert isclose(sum(record["by_hop"]) / 2, em)
+        n = confirm["repeated"]
+        assert isclose((record["seen"] * n + record["unseen"] * (1000 - n)) / 1000, em)
+        gap = em - scored["schema"]["clean"][1]
+        assert round(gap * 1000) == record["gain"] - record["loss"]
     print("V2 aggregates agree across splits, budgets, controls and paired snapshots.")
 
 

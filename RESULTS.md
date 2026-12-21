@@ -1,3 +1,21 @@
+# V2.1 | Selective Gemma review
+
+The GPU app now uses E5 and calls Gemma 4 12B when a fitted model predicts enough benefit. Qwen3.5-9B serves as a control. The historical Qwen3-8B comparisons remain below. Training used the previously inspected extension. The new evaluation excludes all 15,400 earlier starting entities.
+
+| Method | Questions reviewed | Fixed / spoiled vs E5 | Exact match | EM at 10% deletion |
+|---|---:|---:|---:|---:|
+| E5 + types | 0 | 0 / 0 | 74.00% | 47.06% |
+| Qwen3.5-9B | 963 | 14 / 94 | 66.00% | 42.66% |
+| Gemma 4 12B | 963 | 10 / 11 | 73.90% | 47.22% |
+| Margin < 0.35 | 176 | 9 / 5 | 74.40% | 47.46% |
+| Guard only | 963 | 10 / 10 | 74.00% | 47.30% |
+| Learned routing | 113 | 3 / 0 | 74.30% | 47.26% |
+| **Routing + guard** | 113 | 3 / 0 | 74.30% | 47.26% |
+
+Review volume fell by 88.27% compared with full Gemma on 1,000 new topics. The paired EM difference was +0.40 percentage points with a masked-text cluster bootstrap 95% interval of [-0.82, +1.50]. Counts describe offline replay before deduplication. They do not measure end-to-end speed. See [the full report](reproduction/v2/confirm.json).
+
+The margin and learned ablations use Gemma. The uniform expectation at matched review volume with the guard was 74.00%. The explicit target veto fired 0 times under routing. Of 552 masked forms, multiple topics may share wording. There were 680 questions with forms seen in the historical extension. On remaining topics, routed EM was 73.12% versus 73.12% with full Gemma. The deletion interval versus full Gemma was [-0.79, +0.75] percentage points. These are within-benchmark comparisons on a shared graph. No equivalence margin was specified.
+
 # V2 | Paired benchmarks
 
 The 1,000 additional NTM questions have unique starting entities excluded from both earlier cohorts. Each planner receives the same ordered shortlist. At most three paths share 30 edge reads. The first nonempty result takes priority.

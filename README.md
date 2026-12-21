@@ -21,6 +21,24 @@ python -m uvicorn v2.app:app --host 127.0.0.1 --port 8778
 
 Open [the explorer](http://127.0.0.1:8778). The Chinese interface starts with a small synthetic teaching graph. [Set up real data, CUDA and local models](reproduction/v2/README.md) to enable E5, Qwen3.5-9B, Gemma 4 12B and Qwen3-8B. The chart tab shows archived measurements independently of the demo graph.
 
+### V2.1 | Selective Gemma review
+
+The GPU app now uses E5 and calls Gemma 4 12B when a fitted model predicts enough benefit. Qwen3.5-9B serves as a control. The historical Qwen3-8B comparisons remain below. Training used the previously inspected extension. The new evaluation excludes all 15,400 earlier starting entities.
+
+| Method | Questions reviewed | Fixed / spoiled vs E5 | Exact match | EM at 10% deletion |
+|---|---:|---:|---:|---:|
+| E5 + types | 0 | 0 / 0 | 74.00% | 47.06% |
+| Qwen3.5-9B | 963 | 14 / 94 | 66.00% | 42.66% |
+| Gemma 4 12B | 963 | 10 / 11 | 73.90% | 47.22% |
+| Margin < 0.35 | 176 | 9 / 5 | 74.40% | 47.46% |
+| Guard only | 963 | 10 / 10 | 74.00% | 47.30% |
+| Learned routing | 113 | 3 / 0 | 74.30% | 47.26% |
+| **Routing + guard** | 113 | 3 / 0 | 74.30% | 47.26% |
+
+Review volume fell by 88.27% compared with full Gemma on 1,000 new topics. The paired EM difference was +0.40 percentage points with a masked-text cluster bootstrap 95% interval of [-0.82, +1.50]. Counts describe offline replay before deduplication. They do not measure end-to-end speed. See [the full report](reproduction/v2/confirm.json).
+
+Margin gating answered one more question exactly with 63 more reviews. The learned policy triggered no vetoes. On the 320 questions whose masked texts were absent from the historical extension, E5, full Gemma and selective review each answered 234 exactly.
+
 ### Evidence from V2
 
 On 2,000 topic-disjoint MetaQA back-translations, trying another path after an empty search raised exact match from **59.95% to 70.55%** under a shared 30-read limit. With known paths and five 10% deletion masks, priority traversal gained 3.10 percentage points over BFS at 10 reads. Genetic tuning tied the fixed heuristic on that metric.
