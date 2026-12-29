@@ -1,3 +1,7 @@
+# V2.2.0
+
+Added a correction-versus-harm gate, resumable search, staged cost decisions, a fresh holdout, matched-cost controls, a post-hoc sensitivity sweep and HTTP timing. [V2.1](https://github.com/Allure0071/KGAnswerAudit/tree/e0c62c17d0e7f43346b31617762982946f77f212) preserves the previous implementation.
+
 # V2.1.0
 
 Added a Gemma 4 12B review policy, attribute checks, full Qwen3.5 control and a separate topic holdout. The previous multi-model comparison is preserved at [41ac48b](https://github.com/Allure0071/KGAnswerAudit/commit/41ac48bf22f8c7c97c3de98b5075c1eb77eb29b8).

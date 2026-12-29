@@ -24,7 +24,9 @@ def sample(g, fresh=False):
     plans = get(OUT / "plans.json")
     if fresh:
         banned.update(digest(z["a"]) for z in get(OUT / "new_panel.json"))
-    rng = random.Random(122123 if fresh else 122122)
+    if fresh == "budget":
+        banned.update(digest(z["a"]) for z in get(OUT / "blind_panel.json"))
+    rng = random.Random(220431 if fresh == "budget" else 122123 if fresh else 122122)
     for h in "23":
         data = lines(root() / f"{h}-hop/qa_test.txt")
         paraphrase = lines(OUT / (h + "qa_test.txt"))
@@ -48,9 +50,9 @@ def sample(g, fresh=False):
                 uid=("blind" if fresh else "new") + f"-{h}-{i}", key=key, a=a, y=sorted(set(y.split("|"))), plan=p
             )
             count += 1
-            if count == 500:
+            if count == (700 if fresh == "budget" else 500):
                 break
-        assert count == 500
+        assert count == (700 if fresh == "budget" else 500)
 
 
 def make(fresh=False):
@@ -58,9 +60,15 @@ def make(fresh=False):
     plans = corpus()[0]
     enc = Encoder()
     model = np.load(OUT / "semantic.npz")
-    parts = [("blind", list(sample(g, True)))] if fresh else [
+    parts = [] if fresh == "budget" else [("blind", list(sample(g, True)))] if fresh else [
         ("dev", list(ntm("dev"))), ("new", list(sample(g)))
     ]
+    if fresh == "budget":
+        pool = list(sample(g, "budget"))
+        for z in pool:
+            z["uid"] = z["uid"].replace("blind-", "budget-")
+        parts = [("tune22", pool[:200] + pool[700:900]),
+                 ("final22", pool[200:700] + pool[900:])]
     for part, rows in parts:
         keys = [r["key"] for r in rows]
         score = normalize((enc(keys) - model["center"]) @ model["W"]) @ model["bank"].T

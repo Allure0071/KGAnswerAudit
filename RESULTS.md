@@ -1,3 +1,20 @@
+# V2.2 | When to review and when to stop
+
+Two logistic regressions estimate corrections and harmful changes. A separate regression tree decides whether another block of reads is worthwhile. The previous two extensions are training data. The new evaluation uses 400 tuning topics and 1,000 additional test topics, disjoint by starting entity.
+
+| Policy | Reviews | Reads | EM | Three-hop EM | EM at 10% deletion |
+|---|---:|---:|---:|---:|---:|
+| V2.1 replay | 113 | 13.29 | 74.80% | 61.80% | 46.36% |
+| Fixed 30 | 154 | 13.29 | 75.40% | 62.40% | 46.66% |
+| Fixed 100 | 154 | 21.23 | 89.30% | 85.60% | 48.34% |
+| E5 only, dynamic | 0 | 21.18 | 91.30% | 90.60% | 47.96% |
+| Full Gemma, dynamic | 977 | 21.15 | 90.50% | 91.00% | 47.62% |
+| Full Qwen3.5, dynamic | 977 | 20.71 | 79.90% | 78.60% | 42.48% |
+| Matched margin, dynamic | 154 | 21.18 | 91.80% | 91.20% | 48.20% |
+| **V2.2 dynamic** | 154 | 21.15 | 92.10% | 91.60% | 48.30% |
+
+Fixed 30 and 100 share the V2.2 router. Dynamic search gained 2.80 points over fixed 100 (95% paired interval 1.65 to 3.98) at roughly the same mean cost. With missing facts the gap was −0.04 points. The test exceeded development targets of 20 reads and 15% reviews. A post-hoc lean option reached 89.6% EM with 19.25 reads and 112 reviews. [Protocol](reproduction/v2/README.md) · [Test results](reproduction/v2/budget_test.json) · [Warm HTTP timings](reproduction/v2/budget_latency.json).
+
 # V2.1 | Selective Gemma review
 
 The GPU app now uses E5 and calls Gemma 4 12B when a fitted model predicts enough benefit. Qwen3.5-9B serves as a control. The historical Qwen3-8B comparisons remain below. Training used the previously inspected extension. The new evaluation excludes all 15,400 earlier starting entities.

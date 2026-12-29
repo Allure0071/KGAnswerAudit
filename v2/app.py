@@ -15,10 +15,11 @@ from kgaudit.engine import LABEL, Search, graph, relations
 from kgaudit.prepare import OUT, get, lines, root
 
 from .hybrid import traverse
-from .router import promote, route
+from .router import promote
+from .budget import execute, review as route, CAPS
 from .language import Linker, unsupported
 from .rerank import candidates, decide
-from .search import Cursor, adaptive, portfolio, predict, state
+from .search import Cursor, predict, state
 
 app = FastAPI(title="映迹 · KGAnswerAudit V2")
 real = (OUT / "source.txt").exists() and (OUT / "plans.json").exists()
@@ -81,13 +82,25 @@ if gpu:
 
 @lru_cache(1)
 def routing_policy():
-    return get("reproduction/v2/router.json")
+    return get("reproduction/v2/budget_policy.json")
+
+
+@lru_cache(1)
+def lean_policy():
+    dev = get("reproduction/v2/budget_dev.json")
+    gate = next(r for r in dev["grid"] if r["method"] == "split" and r["calls"] == 40)
+    step = max((r for r in dev["frontier"] if r["cost"] <= 18),
+               key=lambda r: (r["em"], r["f1"], -r["cost"]))
+    return dict(routing_policy(), cut=gate["cut"], threshold=step["threshold"])
 
 
 def rerank(k, a, g, ordered, model, margin):
     mode = "E5"
-    router = routing_policy()
-    cfg = router["config"] if model in ("joint", "gemma") else "plain"
+    router = lean_policy() if model == "lean" else routing_policy()
+    if model == "lean":
+        mode += " · 节省模式"
+        model = "joint"
+    cfg = "main" if model in ("joint", "gemma") else "plain"
     types = {
         relations(plan)[0] for plan in ordered if (a, relations(plan)[0]) in g
     }
@@ -161,7 +174,7 @@ class Query(BaseModel):
     drop: int = Field(0, ge=0, le=30)
     cap: int = Field(10, ge=1, le=300)
     auto: bool = False
-    model: Literal["joint", "q35", "gemma", "q3", "e5", "schema"] = "joint"
+    model: Literal["lean", "joint", "q35", "gemma", "q3", "e5", "schema"] = "joint"
 
 
 @app.get("/")
@@ -175,6 +188,8 @@ def info():
         real=real,
         gpu=gpu,
         samples=samples,
+        budgets=get("reproduction/v2/budget_test.json")["results"]
+        if Path("reproduction/v2/budget_test.json").exists() else {},
         confirm=get("reproduction/v2/confirm.json")["results"]
         if Path("reproduction/v2/confirm.json").exists() else {},
         baseline=get("reproduction/v2/new_q35.json")["schema"]["mean"]
@@ -202,20 +217,20 @@ def ask(req: Query):
     paths = result[3] if len(result) > 3 else [plan]
     if not plan:
         return dict(error=mode)
-    if req.auto:
-        s, gain = adaptive(g, a, plan, policy, 30)
-    elif len(paths) > 1 and req.cap == 30:
-        gain = None
-        s, total = portfolio(g, a, paths, req.cap, policy["ga"])
-        if s.plan != plan:
-            mode += " · 候选回退"
-        plan = s.plan
+    gain = None
+    if req.auto or req.cap in CAPS:
+        budget = lean_policy() if req.model == "lean" else routing_policy()
+        s, total, stages = execute(g, a, paths, policy["ga"], budget,
+                                   None if req.auto else req.cap)
     else:
-        s, gain = Cursor(g, a, plan, policy["ga"]).run(req.cap), None
-    if req.auto or len(paths) == 1 or req.cap != 30:
+        s = Cursor(g, a, plan, policy["ga"]).run(req.cap)
         total = s.cost
+        stages = [[req.cap, total, len(s.support), "limit" if s.queue else "exhausted"]]
+    if s.plan != plan:
+        mode += " · 候选回退"
+    plan = s.plan
     risk = None
-    if real and s.support and req.cap <= 30:
+    if real and s.support and total <= 30:
         risk = predict(
             policy["risk"], state(s) + (s.features() if not s.queue else [-1] * 9)
         )
@@ -231,7 +246,7 @@ def ask(req: Query):
     if margin is not None and margin < 0.35:
         status += " · 请核对意图"
     elapsed = (time.perf_counter() - start) * 1000
-    cap = 30 if req.auto else req.cap
+    cap = stages[-1][0]
     compare = []
     for name, obj in [
         ("BFS", Search(g, a, plan)),
@@ -244,7 +259,7 @@ def ask(req: Query):
     mc, reads = traverse(g, a, plan, policy["ga"], cap, 610)
     compare.append(["MCTS + GA", len(mc), reads])
     if req.auto:
-        compare.append(["自适应", len(s.support), s.cost])
+        compare.append(["自适应", len(s.support), total])
     answers = []
     for target, paths in s.support.items():
         path = paths[0]
@@ -259,6 +274,7 @@ def ask(req: Query):
         a=a,
         risk=risk,
         status=status,
+        stages=stages,
         cost=total,
         more=bool(s.queue),
         trace=s.trace,

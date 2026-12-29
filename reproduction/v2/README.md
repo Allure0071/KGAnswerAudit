@@ -82,11 +82,26 @@ python -c "from v2.holdout import make; make(True)"
 python -m v2.calibrate
 python -m v2.freeze
 python -m v2.confirm
+python -c "from v2.holdout import make; make('budget')"
+python -m v2.train_budget
+python -m v2.collect_budget
+python -m v2.eval_budget
+python -m v2.sensitivity
+python -m v2.latency
 python -m v2.audit_release
 python -m unittest discover -s tests -v
 ```
 
 The first four commands reproduce the original Qwen3 design, including its full 36-way prompt. The additional cohort excludes every earlier topic. Two post-validation options were added during development after observing sensitivity to constrained string decoding. The prompt stays fixed, and a single allowed letter is checked after generation. The Qwen3.5 development run selects a common non-thinking configuration by exact match, then first-choice accuracy and smaller candidate count. Configuration and exact topic-order digests are recorded in the released reports. Thinking trials have a 160-token generation cap. Inspect invalid counts before attributing any decisions to the model. An invalid choice retains the first candidate. The web app can also request clarification when falling back with a very small margin. The panel estimates forced choices and bypasses the web template shortcut.
+
+## Budget study in V2.2
+
+Use the GPU environment and local model service above. Seed 220431 samples 700 fresh entities per hop, reserving the first 200 of each for development. All 17,800 starting entities across the split files are unique. Intermediate entities and masked wording can repeat.
+
+- **budget_dev.json** and **budget_policy.json** freeze a 100-read review target and staged retrieval before evaluation. Training reuses the 2,000 extension questions from V2 and V2.1. The review grid compares margin, ridge, random forest and separate logistic models. The utility target is the best future increase in EM plus 0.1 times F1 per extra read. Tune for highest development EM under 20 mean reads, then F1 and cost.
+- **budget_models.json** records the two local model digests and a 30-read legacy reference from cache creation. The matched experiment is in **budget_test.json**. Vectors give EM, F1, reads, false-answer incidence and first-choice accuracy. The V2.1 replay retains its original fallback. Other strategies share cumulative cursors. Empty exhausted paths may fall back. Five masks reuse original plans. Intervals are dynamic minus comparator, with 2,000 paired masked-text cluster draws. The matched cost mixture is descriptive with a fixed mixing coefficient. The matched margin policy ranks this test batch without labels.
+- **budget_sensitivity.json** sweeps five development ceilings with 40 development reviews after inspecting the test. The optional lean setting uses 18. These rows are exploratory.
+- **budget_latency.json** reports warmed sequential loopback trials with no simultaneous study job. The 60 questions are shared across three configurations. Counts give actual model calls, errors and exact sets. Chinese probes replay 100 constructed examples. The live API may use a template shortcut or request clarification. Timings are hardware-dependent.
 
 ## Selective review in V2.1
 

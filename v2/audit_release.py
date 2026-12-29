@@ -97,6 +97,31 @@ def audit():
         assert isclose((record["seen"] * n + record["unseen"] * (1000 - n)) / 1000, em)
         gap = em - scored["schema"]["clean"][1]
         assert round(gap * 1000) == record["gain"] - record["loss"]
+    frozen = read("budget_policy")
+    tuning = read("budget_dev")
+    engines = read("budget_models")
+    benchmark = read("budget_test")
+    assert engines["policy"] == digest(json.dumps(frozen, sort_keys=True))
+    assert engines["topics"] == 17800 and benchmark["n"] == 1000
+    assert engines["ids"] == benchmark["ids"] != confirm["ids"]
+    assert tuning["train"] == 2000 and tuning["tune"] == 400
+    assert tuning["dev"]["cost"] <= 20 and tuning["calls"] <= 60
+    assert sum(benchmark["stops"].values()) == 1000
+    rows = benchmark["results"]
+    assert rows["joint"]["calls"] == rows["equal"]["calls"]
+    assert isclose(rows["joint"]["clean"][2], benchmark["matched"]["clean"][2])
+    for name, item in rows.items():
+        assert item["calls"] <= rows["gemma"]["calls"]
+        for condition in ("clean", "drop"):
+            e, f, cost, fp, first = item[condition]
+            assert 0 <= e <= f <= 1 and 0 <= cost <= (int(name) if name.isdigit() else 300)
+            assert 0 <= fp <= 1 and 0 <= first <= 1
+        assert isclose(sum(item["by_hop"]) / 2, item["clean"][0])
+        gap = item["clean"][0] - rows["e5"]["clean"][0]
+        assert round(gap * 1000) == item["gains"] - item["losses"]
+    timings = read("budget_latency")
+    for name in ("joint", "gemma", "fixed"):
+        assert timings[name]["n"] == 60 and min(timings[name]["ms"]) > 0
     print("V2 aggregates agree across splits, budgets, controls and paired snapshots.")
 
 
