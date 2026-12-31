@@ -1,3 +1,7 @@
+# V2.3.0
+
+Added a 500-entity replication, paired budget decomposition, development curves and selective risk diagnostics. The [V2.2 policy](https://github.com/Allure0071/KGAnswerAudit/tree/ca135fb) is unchanged.
+
 # V2.2.0
 
 Added a correction-versus-harm gate, resumable search, staged cost decisions, a fresh holdout, matched-cost controls, a post-hoc sensitivity sweep and HTTP timing. [V2.1](https://github.com/Allure0071/KGAnswerAudit/tree/e0c62c17d0e7f43346b31617762982946f77f212) preserves the previous implementation.

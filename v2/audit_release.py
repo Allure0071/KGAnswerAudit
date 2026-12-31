@@ -119,6 +119,24 @@ def audit():
         assert isclose(sum(item["by_hop"]) / 2, item["clean"][0])
         gap = item["clean"][0] - rows["e5"]["clean"][0]
         assert round(gap * 1000) == item["gains"] - item["losses"]
+    # Reconcile group sums, replayed scores and reliability denominators.
+    for name, source, count in (("audit_final22", benchmark, 1000),
+                                ("audit_replication", read("audit_engine"), 500)):
+        panel = read(name)
+        assert panel["ids"] == source["ids"] and panel["n"] == count
+        assert sum(r["n"] for r in panel["shifts"]) == count
+        for i, diff in enumerate(panel["clean"]["delta"]):
+            total = sum(r["total"][i] for r in panel["shifts"])
+            assert isclose(total / count, diff, abs_tol=1e-10)
+            if count == 1000:
+                assert isclose(diff, rows["joint"]["clean"][i] - rows["100"]["clean"][i])
+        for rate, risk in panel["risk"].items():
+            scored = risk["all"]
+            assert scored["n"] <= risk["total"] == count * (5 if int(rate) else 1)
+            assert sum(r["n"] for r in risk["stages"].values()) == scored["n"]
+            assert sum(r[0] for r in scored["curve"]) == scored["n"]
+            assert all(0 <= scored[k] <= 1 for k in ("auc", "ap", "brier", "ece"))
+    assert read("audit_engine")["ids"] != benchmark["ids"]
     timings = read("budget_latency")
     for name in ("joint", "gemma", "fixed"):
         assert timings[name]["n"] == 60 and min(timings[name]["ms"]) > 0

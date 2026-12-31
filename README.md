@@ -6,7 +6,7 @@
 
 [Model card](MODEL_CARD.md) · [Results](RESULTS.md) · [Reproduction](reproduction/v2/README.md) · [Architecture](ARCHITECTURE.md) · [Docs](docs/README.md)
 
-![Python](https://img.shields.io/badge/Python-3.9%2B-3068ba) ![Version](https://img.shields.io/badge/Version-2.2.0-13795e) [![Checks](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml/badge.svg)](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml)
+![Python](https://img.shields.io/badge/Python-3.9%2B-3068ba) ![Version](https://img.shields.io/badge/Version-2.3.0-13795e) [![Checks](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml/badge.svg)](https://github.com/Allure0071/KGAnswerAudit/actions/workflows/checks.yml)
 
 </div>
 
@@ -20,6 +20,10 @@ python -m uvicorn v2.app:app --host 127.0.0.1 --port 8778
 ```
 
 Open [the explorer](http://127.0.0.1:8778). The Chinese interface starts with a small synthetic teaching graph. [Set up real data, CUDA and local models](reproduction/v2/README.md) to enable E5, Qwen3.5-9B, Gemma 4 12B and Qwen3-8B. The chart tab shows archived measurements independently of the demo graph.
+
+### V2.3 | Replication and risk coverage
+
+With the V2.2 policy frozen, 500 additional entities yielded 92.00% exact match versus 90.20% for fixed 100. The difference was +1.80 percentage points (paired 95% interval +0.40 to +3.37). Neither average savings nor gains on the 10% deletion snapshots were established. [Paired replay, F1 and risk calibration](docs/AUDIT.md).
 
 ### V2.2 | When to review and when to stop
 

@@ -26,7 +26,16 @@ def sample(g, fresh=False):
         banned.update(digest(z["a"]) for z in get(OUT / "new_panel.json"))
     if fresh == "budget":
         banned.update(digest(z["a"]) for z in get(OUT / "blind_panel.json"))
-    rng = random.Random(220431 if fresh == "budget" else 122123 if fresh else 122122)
+    if fresh == "audit23":
+        for part in ("blind", "tune22", "final22"):
+            banned.update(digest(z["a"]) for z in get(OUT / (part + "_panel.json")))
+    seed, target = {
+        "audit23": (230431, 250),
+        "budget": (220431, 700),
+        True: (122123, 500),
+        False: (122122, 500),
+    }[fresh]
+    rng = random.Random(seed)
     for h in "23":
         data = lines(root() / f"{h}-hop/qa_test.txt")
         paraphrase = lines(OUT / (h + "qa_test.txt"))
@@ -46,13 +55,17 @@ def sample(g, fresh=False):
             entity, key = parse(question)
             assert entity == a and set(answers.split("|")) == set(y.split("|"))
             banned.add(digest(a))
-            yield dict(
-                uid=("blind" if fresh else "new") + f"-{h}-{i}", key=key, a=a, y=sorted(set(y.split("|"))), plan=p
-            )
+            yield {
+                "uid": ("blind" if fresh else "new") + f"-{h}-{i}",
+                "key": key,
+                "a": a,
+                "y": sorted(set(y.split("|"))),
+                "plan": p,
+            }
             count += 1
-            if count == (700 if fresh == "budget" else 500):
+            if count == target:
                 break
-        assert count == (700 if fresh == "budget" else 500)
+        assert count == target
 
 
 def make(fresh=False):
@@ -60,24 +73,27 @@ def make(fresh=False):
     plans = corpus()[0]
     enc = Encoder()
     model = np.load(OUT / "semantic.npz")
-    parts = [] if fresh == "budget" else [("blind", list(sample(g, True)))] if fresh else [
-        ("dev", list(ntm("dev"))), ("new", list(sample(g)))
-    ]
-    if fresh == "budget":
+    if fresh == "audit23":
+        parts = [(fresh, list(sample(g, fresh)))]
+    elif fresh == "budget":
         pool = list(sample(g, "budget"))
         for z in pool:
             z["uid"] = z["uid"].replace("blind-", "budget-")
-        parts = [("tune22", pool[:200] + pool[700:900]),
-                 ("final22", pool[200:700] + pool[900:])]
+        parts = [
+            ("tune22", pool[:200] + pool[700:900]),
+            ("final22", pool[200:700] + pool[900:]),
+        ]
+    elif fresh:
+        parts = [("blind", list(sample(g, True)))]
+    else:
+        parts = [("dev", list(ntm("dev"))), ("new", list(sample(g)))]
     for part, rows in parts:
         keys = [r["key"] for r in rows]
         score = normalize((enc(keys) - model["center"]) @ model["W"]) @ model["bank"].T
         for z, s in zip(rows, score):
             z["ids"] = [plans[i] for i in np.argsort(-s)[:10]]
             z["types"] = [
-                r
-                for r in sorted(set(relations(p)[0] for p in plans))
-                if (z["a"], r) in g
+                r for r in sorted({relations(p)[0] for p in plans}) if (z["a"], r) in g
             ]
             z["margin"] = float(
                 -np.diff(sorted(soft(s[None], 0.1)[0], reverse=True)[:2])[0]

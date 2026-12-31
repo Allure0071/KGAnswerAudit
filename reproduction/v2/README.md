@@ -123,3 +123,7 @@ Use a clean local directory for a new run. Cache entries depend on the prompt, e
 - **paired.json** counts paired wins and losses and resamples 553 masked-text clusters, preserving within-cluster topic counts. The optional Windows sampler in scripts/gpu_v2.ps1 records dedicated and shared process memory maxima while running the panels. Start it separately while serving one model at a time. The service-reported size_vram can differ from these WDDM readings.
 - **overlap.json** separates the additional sample by masked-text overlap with the earlier NTM test, NTM development and vanilla training templates. This exploratory subset analysis uses the same predictions.
 - **brink.json** reports counts of exact sets, mean recall, precision (zero on empty) and hard answer recall. It does not measure open-ended QA.
+
+## V2.3 replication
+
+[Protocol, commands, output schema and limitations](../../docs/AUDIT.md).
